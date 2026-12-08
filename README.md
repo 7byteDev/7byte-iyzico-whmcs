@@ -12,6 +12,14 @@
 
 > Release status: implementation candidate. Do not enable production charging until the staging checklist is complete. This workspace has no WHMCS license/runtime, merchant credentials, public callback host, or PHP executable; no sandbox transaction or WHMCS compatibility test was run here.
 
+## Screenshots
+
+Admin addon (WHMCS → Addons → Iyzico Payment Module). Sample data; sandbox environment.
+
+| Dashboard | Gateway Settings | Transaction detail |
+|---|---|---|
+| ![Dashboard](docs/screenshots/01-dashboard.png) | ![Gateway Settings](docs/screenshots/02-gateway-settings.png) | ![Transaction detail](docs/screenshots/03-transaction-detail.png) |
+
 ## Integration flow and verified capabilities
 
 The gateway uses iyzico Checkout Form (hosted checkout): it creates the checkout session on the server, redirects the customer to iyzico, then queries the Checkout Form Retrieve API using the returned token. The browser callback is only a signal to retrieve the result; it does not itself settle the invoice. Checkout Form is the chosen flow because card details remain on iyzico’s hosted page. The current initialize API does not document an explicit `force3DS` request parameter. The merchant must enforce 3DS and disable non-card payment methods in the iyzico merchant panel, then verify the resulting customer flow with the merchant account before production. The addon displays this dependency.
