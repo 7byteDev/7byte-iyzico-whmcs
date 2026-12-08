@@ -1,0 +1,30 @@
+{
+  "schema": "1.0",
+  "type": "whmcs-gateways",
+  "name": "sevenbyteiyzico",
+  "license": "proprietary",
+  "category": "payments",
+  "description": {
+    "name": "Iyzico Payment Module",
+    "tagline": "Accept card payments via iyzico Checkout Form — hosted 3-D Secure checkout for TRY, USD, EUR and GBP.",
+    "long": "Self-hosted WHMCS payment gateway for iyzico using the hosted Checkout Form flow, so card data never touches your server. It verifies iyzico's response signatures, settles invoices idempotently, supports native WHMCS refunds, and ships a branded admin dashboard with per-currency reporting and TRY instalments. Sandbox is enabled by default; live charging is an explicit opt-in.",
+    "features": [
+      "iyzico Checkout Form (hosted, 3-D Secure capable)",
+      "TRY, USD, EUR and GBP — with TRY instalments",
+      "Signature-verified, idempotent callback accounting",
+      "Native WHMCS refund support",
+      "AES-256-GCM encrypted credential storage",
+      "Branded admin dashboard with per-currency reporting"
+    ]
+  },
+  "support": {
+    "homepage": "https:\/\/7byte.dev\/",
+    "docs_url": "https:\/\/github.com\/7byteDev\/7byte-iyzico-whmcs"
+  },
+  "authors": [
+    {
+      "name": "7byte.dev",
+      "homepage": "https:\/\/7byte.dev\/"
+    }
+  ]
+}
