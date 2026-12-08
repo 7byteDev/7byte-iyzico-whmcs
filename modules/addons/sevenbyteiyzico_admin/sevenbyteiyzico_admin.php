@@ -9,9 +9,7 @@ function sevenbyteiyzico_admin_config()
         'name' => 'Iyzico Payment Module v1.0', 'description' => 'Payment reporting, configuration and transaction management by 7byte.dev',
         'version' => '1.0.0', 'author' => '7byte.dev', 'language' => 'english',
         'fields' => array(
-            'credential_admin_ids' => array('FriendlyName' => 'Credential Manager Admin IDs', 'Type' => 'text', 'Size' => '50', 'Description' => 'Comma-separated WHMCS admin IDs allowed to change credentials, environment, and gateway configuration.'),
-            'refund_admin_ids' => array('FriendlyName' => 'Refund Manager Admin IDs', 'Type' => 'text', 'Size' => '50', 'Description' => 'Comma-separated WHMCS admin IDs allowed to cancel or refund payments.'),
-        ),
+            'credential_admin_ids' => array('FriendlyName' => 'Credential Manager Admin IDs', 'Type' => 'text', 'Size' => '50', 'Description' => 'Comma-separated WHMCS admin IDs allowed to change credentials, environment, and gateway configuration.'),        ),
     );
 }
 
@@ -68,10 +66,6 @@ function sevenbyteiyzico_admin_output($vars)
                 sevenbyteiyzico_save_setting('sandbox_enabled', $live ? '0' : '1');
                 sevenbyteiyzico_save_setting('live_enabled', $live ? '1' : '0');
                 $message = $live ? $strings['live_enabled'] : $strings['saved']; $messageType = $live ? 'warn' : 'ok';
-            } elseif ($postAction === 'reverse') {
-                sevenbyteiyzico_require_admin_capability(isset($vars['refund_admin_ids']) ? $vars['refund_admin_ids'] : '', 'refund');
-                $message = sevenbyteiyzico_reverse((int) $_POST['transaction_id'], isset($_POST['operation']) ? $_POST['operation'] : '', trim(isset($_POST['amount']) ? $_POST['amount'] : ''), trim(isset($_POST['reason']) ? $_POST['reason'] : ''), isset($_SESSION['adminid']) ? (int) $_SESSION['adminid'] : null);
-                $action = 'transactions';
             }
         } catch (Throwable $e) { $message = $e->getMessage(); $messageType = 'warn'; }
     }
@@ -93,7 +87,7 @@ function sevenbyteiyzico_admin_output($vars)
     if ($action === 'settings') {
         if (sevenbyteiyzico_admin_has_capability(isset($vars['credential_admin_ids']) ? $vars['credential_admin_ids'] : '')) { sevenbyteiyzico_render_settings($strings); }
         else { echo '<div class="iyz-alert iyz-alert-danger">Credential manager permission is required.</div>'; }
-    } elseif ($action === 'transactions') { sevenbyteiyzico_render_transactions($strings, $base, sevenbyteiyzico_admin_has_capability(isset($vars['refund_admin_ids']) ? $vars['refund_admin_ids'] : '')); }
+    } elseif ($action === 'transactions') { sevenbyteiyzico_render_transactions($strings, $base); }
     elseif ($action === 'detail') { sevenbyteiyzico_render_detail($strings, isset($_GET['id']) ? (int) $_GET['id'] : 0, $base); }
     else { sevenbyteiyzico_render_dashboard($strings); }
     echo '</div>';
@@ -190,7 +184,7 @@ function sevenbyteiyzico_render_dashboard($s)
     echo '<div class="iyz-panel"><h2>' . htmlspecialchars($s['transactions'],ENT_QUOTES,'UTF-8') . '</h2>'; sevenbyteiyzico_transaction_table($s, 5); echo '</div>';
 }
 
-function sevenbyteiyzico_render_transactions($s, $base, $canReverse)
+function sevenbyteiyzico_render_transactions($s, $base)
 {
     $capsule = 'WHMCS\\Database\\Capsule'; $query = $capsule::table(sevenbyteiyzico_table('transactions'));
     $search = trim(isset($_GET['search']) ? $_GET['search'] : ''); $status = trim(isset($_GET['status']) ? $_GET['status'] : '');
@@ -217,7 +211,7 @@ function sevenbyteiyzico_render_transactions($s, $base, $canReverse)
         for ($i=1;$i<=$pages;$i++){ $url=$base.'&action=transactions&page='.$i.'&search='.rawurlencode($search).'&status='.rawurlencode($status).'&currency='.rawurlencode($currency).'&environment='.rawurlencode($environment).'&from='.rawurlencode($from).'&to='.rawurlencode($to); echo '<a' . ($i===$page?' class="on"':'') . ' href="' . htmlspecialchars($url,ENT_QUOTES,'UTF-8') . '">' . $i . '</a>'; }
         echo '</div>';
     }
-    if ($canReverse) { echo '<div class="iyz-alert iyz-alert-info" style="margin-top:16px">Use the native WHMCS invoice transaction refund action. Addon-initiated reversals remain disabled until WHMCS exposes a verified ledger update path for this supported version.</div>'; }
+    echo '<div class="iyz-alert iyz-alert-info" style="margin-top:16px">Refunds are handled through the native WHMCS invoice transaction refund action, which calls iyzico and is governed by your WHMCS admin role permissions.</div>';
     echo '</div>';
 }
 
@@ -270,11 +264,6 @@ function sevenbyteiyzico_render_detail($s,$id,$base)
     if (!count($reversals)) { echo '<tr><td colspan="8"><div class="iyz-empty">None</div></td></tr>'; }
     foreach($reversals as $rev){ echo '<tr><td>'.htmlspecialchars($rev->operation,ENT_QUOTES,'UTF-8').'</td><td class="iyz-num">'.htmlspecialchars($rev->currency,ENT_QUOTES,'UTF-8').' '.htmlspecialchars($rev->amount,ENT_QUOTES,'UTF-8').'</td><td class="iyz-num">'.htmlspecialchars($rev->currency,ENT_QUOTES,'UTF-8').' '.htmlspecialchars($rev->ledger_amount,ENT_QUOTES,'UTF-8').'</td><td>'.sevenbyteiyzico_status_pill($rev->status).'</td><td>'.(int)$rev->admin_id.'</td><td class="iyz-mono">'.htmlspecialchars(substr($rev->provider_reference ? $rev->provider_reference : $rev->request_ref,0,8).'…',ENT_QUOTES,'UTF-8').'</td><td>'.htmlspecialchars($rev->reason,ENT_QUOTES,'UTF-8').'</td><td class="iyz-dim">'.htmlspecialchars($rev->created_at,ENT_QUOTES,'UTF-8').'</td></tr>'; }
     echo '</tbody></table></div></div>';
-}
-
-function sevenbyteiyzico_reverse($rowId, $operation, $amount, $reason, $adminId)
-{
-    throw new RuntimeException('Addon initiated reversals are disabled until the supported WHMCS transaction reversal API can be verified. Use the native WHMCS refund action; do not submit a second provider operation.');
 }
 
 function sevenbyteiyzico_admin_styles()
